@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CGI Steganography</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Welcome to CGI Steganography</h1>
+        <p>Embed messages into PNG images or extract messages from stego images.</p>
+
+        <h2>Embed message</h2>
+        <form action="{{ url_for('stego') }}" method="post" enctype="multipart/form-data">
+            <label for="image">Select PNG Image:</label>
+            <input type="file" name="image" id="image" accept=".png" required>
+
+            <label for="message">Enter Message:</label>
+            <textarea name="message" id="message" required></textarea>
+
+            <label for="password">Password (optional):</label>
+            <input type="password" name="password" id="password">
+
+            <button type="submit">Embed Message</button>
+        </form>
+
+        <h2>Extract message</h2>
+        <form action="{{ url_for('extract') }}" method="post" enctype="multipart/form-data">
+            <label for="image2">Select Stego PNG Image:</label>
+            <input type="file" name="image" id="image2" accept=".png" required>
+
+            <label for="password2">Password (if used):</label>
+            <input type="password" name="password" id="password2">
+
+            <button type="submit">Extract Message</button>
+        </form>
+
+        <img id="preview" alt="Image preview" style="display:none; margin-top:12px; max-width:100%;">
+    </div>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

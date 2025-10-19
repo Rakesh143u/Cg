@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Result - CGI Steganography</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Steganography Result</h1>
+        {% if error %}
+            <div class="result error">
+                <h2>Failure!</h2>
+                <p>{{ error }}</p>
+            </div>
+        {% endif %}
+        {% if stego_name %}
+            <div class="result success">
+                <p>Stego image created:</p>
+                <a href="{{ url_for('download', name=stego_name) }}">Download {{ stego_name }}</a>
+            </div>
+        {% endif %}
+        {% if extracted is defined %}
+            <div class="result extracted">
+                <h2>Extracted message</h2>
+                <pre>{{ extracted }}</pre>
+            </div>
+        {% endif %}
+        <p><a href="{{ url_for('index') }}">Go Back</a></p>
+    </div>
+</body>
+</html>
