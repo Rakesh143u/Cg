@@ -1,25 +1,66 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
-    <title>Upload Image for Steganography</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Steganography — Upload</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 </head>
 <body>
-    <div class="container">
-        <h1>Upload Image for Steganography</h1>
-        <form action="/cgi-bin/stego.cgi" method="post" enctype="multipart/form-data">
-            <label for="image">Select Image:</label>
-            <input type="file" id="image" name="image" accept="image/*" required>
-            
-            <label for="message">Enter Message:</label>
-            <textarea id="message" name="message" rows="4" required></textarea>
-            
-            <button type="submit">Encode Message</button>
-        </form>
-        <div id="result"></div>
-    </div>
-    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <main class="app">
+    <section class="card">
+      <header class="card-head">
+        <div class="brand">
+          <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 12a9 9 0 1118 0 9 9 0 01-18 0zm9-5a1 1 0 00-1 1v3H8a1 1 0 000 2h3v3a1 1 0 002 0v-3h3a1 1 0 000-2h-3V8a1 1 0 00-1-1z"/></svg>
+          <div>
+            <h1>CGI Steganography</h1>
+            <p class="muted">Embed & extract messages in PNG images</p>
+          </div>
+        </div>
+      </header>
+
+      <form class="form" action="{{ url_for('stego') }}" method="post" enctype="multipart/form-data">
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="image" name="image" accept=".png" required>
+          <div class="dz-content">
+            <strong>Click or drop PNG here</strong>
+            <span class="muted small">Lossless PNG recommended (transparent OK)</span>
+          </div>
+        </label>
+
+        <div class="row">
+          <label class="field">
+            <span class="label">Message</span>
+            <textarea name="message" id="message" rows="4" placeholder="Type the secret message..." required></textarea>
+          </label>
+
+          <label class="field small">
+            <span class="label">Password (optional)</span>
+            <input type="password" name="password" id="password" placeholder="passphrase">
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn primary">Embed Message</button>
+          <a href="{{ url_for('index') }}" class="btn ghost">Back</a>
+        </div>
+
+        <div class="preview-wrap">
+          <img id="preview" alt="Image preview" style="display:none;">
+        </div>
+      </form>
+    </section>
+
+    <aside class="info">
+      <h3>Tips</h3>
+      <ul>
+        <li>Keep messages short — capacity = width × height × 3 bits minus header.</li>
+        <li>Use PNG only to avoid compression loss.</li>
+        <li>Use a password for simple obfuscation; for stronger security add real encryption.</li>
+      </ul>
+    </aside>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

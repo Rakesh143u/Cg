@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{% block title %}CGI Steganography{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <div class="logo">SG</div>
+      <div class="brand-text">
+        <h1>CGI Steganography</h1>
+        <p class="muted">Embed • Obfuscate • Extract</p>
+      </div>
+    </div>
+
+    <nav class="site-nav" role="navigation" aria-label="Main">
+      <a class="tab-link" href="#embed" data-target="embed">Embed</a>
+      <a class="tab-link" href="#extract" data-target="extract">Extract</a>
+      <a class="tab-link" href="#info" data-target="info">Info</a>
+    </nav>
+  </header>
+
+  <main class="content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <small>© {{ (config.get('YEAR') if config else None) or 2025 }} CGI Steganography — Local demo.</small>
+  </footer>
+
+  <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

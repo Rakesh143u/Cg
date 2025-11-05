@@ -1,15 +1,22 @@
-from PIL import Image
 import hashlib
+import logging
+import unicodedata
+from PIL import Image
+
+logging.basicConfig(level=logging.DEBUG)
+logger = logging.getLogger(__name__)
 
 def _keystream(password: str, length: int):
     if password is None:
         yield from (0 for _ in range(length))
         return
+    # normalize password to NFC to avoid unicode mismatch between encode/decode
+    pwd = unicodedata.normalize("NFC", password)
     counter = 0
     produced = 0
     while produced < length:
         h = hashlib.sha256()
-        h.update(password.encode("utf-8"))
+        h.update(pwd.encode("utf-8"))
         h.update(counter.to_bytes(4, "big"))
         block = h.digest()
         for b in block:
@@ -37,19 +44,27 @@ def _bits_to_bytes(bits):
             count = 0
     return bytes(out)
 
+def _sig_of(data: bytes) -> bytes:
+    return hashlib.sha256(data).digest()[:4]
+
 def encode_image(in_path: str, out_path: str, message: bytes, password: str = None):
     img = Image.open(in_path)
     if img.mode not in ("RGB", "RGBA"):
         img = img.convert("RGBA")
     pixels = img.load()
     w, h = img.size
-    capacity = w * h * 3  # bits
+    capacity = w * h * 3
     msg_len = len(message)
-    header = msg_len.to_bytes(4, "big")
+    pw_flag = 1 if password else 0
+    sig = _sig_of(message)
+    logger.debug("ENCODE -> pw_flag=%s msg_len=%d sig=%s password_present=%s", pw_flag, msg_len, sig.hex(), bool(password))
+
+    # apply optional XOR keystream to message
     if password:
         ks = _keystream(password, msg_len)
         message = bytes([mb ^ next(ks) for mb in message])
-    payload = header + message
+
+    payload = bytes([pw_flag]) + msg_len.to_bytes(4, "big") + sig + message
     total_bits = len(payload) * 8
     if total_bits > capacity:
         raise ValueError(f"Message too large for image capacity ({capacity} bits).")
@@ -64,10 +79,12 @@ def encode_image(in_path: str, out_path: str, message: bytes, password: str = No
                 except StopIteration:
                     pixels[x, y] = tuple(px)
                     img.save(out_path, "PNG")
+                    logger.debug("Saved stego image: %s", out_path)
                     return
                 px[c] = (px[c] & ~1) | bit
             pixels[x, y] = tuple(px)
     img.save(out_path, "PNG")
+    logger.debug("Saved stego image (end): %s", out_path)
 
 def decode_image(in_path: str, password: str = None) -> bytes:
     img = Image.open(in_path)
@@ -76,7 +93,7 @@ def decode_image(in_path: str, password: str = None) -> bytes:
     pixels = img.load()
     w, h = img.size
 
-    # read first 32 bits for length
+    needed_for_header_bits = 9 * 8  # 1 + 4 + 4 bytes
     bits = []
     collected = 0
     for y in range(h):
@@ -85,17 +102,26 @@ def decode_image(in_path: str, password: str = None) -> bytes:
             for c in range(3):
                 bits.append(px[c] & 1)
                 collected += 1
-                if collected >= 32:
+                if collected >= needed_for_header_bits:
                     break
-            if collected >= 32:
+            if collected >= needed_for_header_bits:
                 break
-        if collected >= 32:
+        if collected >= needed_for_header_bits:
             break
-    length_bytes = _bits_to_bytes(bits[:32])
-    msg_len = int.from_bytes(length_bytes, "big")
-    total_bits = (4 + msg_len) * 8
 
-    # collect total_bits
+    header_bytes = _bits_to_bytes(bits[:needed_for_header_bits])
+    if len(header_bytes) < 9:
+        raise ValueError("Image does not contain a valid stego header.")
+    pw_flag = header_bytes[0]
+    msg_len = int.from_bytes(header_bytes[1:5], "big")
+    sig = header_bytes[5:9]
+
+    logger.debug("DECODE header -> pw_flag=%s msg_len=%d sig=%s password_provided=%s", pw_flag, msg_len, sig.hex(), bool(password))
+
+    if pw_flag == 1 and not password:
+        raise ValueError("Password required")
+
+    total_bits = (9 + msg_len) * 8
     bits = []
     collected = 0
     for y in range(h):
@@ -112,8 +138,16 @@ def decode_image(in_path: str, password: str = None) -> bytes:
             break
 
     payload = _bits_to_bytes(bits)
-    message = payload[4:4+msg_len]
-    if password:
+    message = payload[9:9+msg_len]
+
+    if pw_flag == 1 and password:
         ks = _keystream(password, msg_len)
         message = bytes([mb ^ next(ks) for mb in message])
+
+    real_sig = _sig_of(message)
+    logger.debug("DECODE computed sig -> %s", real_sig.hex())
+
+    if real_sig != sig:
+        raise ValueError("Incorrect password or corrupted payload")
+
     return message

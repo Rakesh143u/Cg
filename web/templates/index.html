@@ -7,37 +7,108 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 </head>
 <body>
-    <div class="container">
-        <h1>Welcome to CGI Steganography</h1>
-        <p>Embed messages into PNG images or extract messages from stego images.</p>
+    {% extends "base.html" %}
+    {% block title %}Home — CGI Steganography{% endblock %}
 
-        <h2>Embed message</h2>
-        <form action="{{ url_for('stego') }}" method="post" enctype="multipart/form-data">
-            <label for="image">Select PNG Image:</label>
-            <input type="file" name="image" id="image" accept=".png" required>
+    {% block content %}
+    <!-- Hero: centered title + two primary options -->
+    <section class="hero">
+      <h1 class="hero-title">Image Steganography</h1>
+      <p class="hero-sub">Embed secret messages into PNG images — safe for demos and learning.</p>
 
-            <label for="message">Enter Message:</label>
-            <textarea name="message" id="message" required></textarea>
+      <div class="hero-ctas">
+        <a href="#embed" class="cta-btn" data-target="embed">Embed</a>
+        <a href="#extract" class="cta-btn ghost" data-target="extract">Extract</a>
+      </div>
+    </section>
 
-            <label for="password">Password (optional):</label>
-            <input type="password" name="password" id="password">
+    <div class="app">
+      <!-- existing tab panels (embed, extract, info) -->
+      <section class="card tab-panel" id="panel-embed" data-panel="embed">
+        <div class="card-head">
+          <div class="logo">SG</div>
+          <div>
+            <h2>Embed message</h2>
+            <p class="muted">Select a PNG and type your secret.</p>
+          </div>
+        </div>
 
-            <button type="submit">Embed Message</button>
+        <form class="form" action="{{ url_for('stego') }}" method="post" enctype="multipart/form-data" id="embed-form">
+          <label class="dropzone" id="dropzone-embed">
+            <input type="file" id="image" name="image" accept=".png" required>
+            <div class="dz-content">
+              <strong>Drop or click to choose a PNG</strong>
+              <span class="small muted">Lossless PNG recommended</span>
+            </div>
+          </label>
+
+          <div class="row">
+            <label class="field">
+              <span class="label">Message</span>
+              <textarea name="message" id="message" rows="4" placeholder="Secret message..." required></textarea>
+            </label>
+
+            <label class="field small">
+              <span class="label">Password (optional)</span>
+              <input type="password" name="password" id="password" placeholder="Passphrase">
+            </label>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary" type="submit">Embed Message</button>
+            <button type="reset" class="btn ghost" id="reset-embed">Reset</button>
+          </div>
+
+          <div class="preview-wrap">
+            <img id="preview" alt="Image preview" style="display:none;">
+            <div id="file-meta" class="muted" aria-hidden="true"></div>
+          </div>
         </form>
+      </section>
 
-        <h2>Extract message</h2>
-        <form action="{{ url_for('extract') }}" method="post" enctype="multipart/form-data">
-            <label for="image2">Select Stego PNG Image:</label>
-            <input type="file" name="image" id="image2" accept=".png" required>
+      <section class="card tab-panel" id="panel-extract" data-panel="extract" hidden>
+        <div class="card-head">
+          <div class="logo">SG</div>
+          <div>
+            <h2>Extract message</h2>
+            <p class="muted">Upload a stego PNG and supply the password if required.</p>
+          </div>
+        </div>
 
-            <label for="password2">Password (if used):</label>
-            <input type="password" name="password" id="password2">
+        <form action="{{ url_for('extract') }}" method="post" enctype="multipart/form-data" id="extract-form">
+          <label class="dropzone" id="dropzone-extract">
+            <input type="file" id="image2" name="image" accept=".png" required>
+            <div class="dz-content">
+              <strong>Drop or click a stego PNG</strong>
+              <span class="small muted">We'll tell you if a password is required</span>
+            </div>
+          </label>
 
-            <button type="submit">Extract Message</button>
+          <div class="row" style="margin-top:8px">
+            <label class="field small">
+              <span class="label">Password (if used)</span>
+              <input type="password" name="password" id="password2" placeholder="Passphrase (if used)">
+            </label>
+            <div style="align-self:end"></div>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary" type="submit">Extract</button>
+          </div>
         </form>
+      </section>
 
-        <img id="preview" alt="Image preview" style="display:none; margin-top:12px; max-width:100%;">
+      <aside class="info tab-panel" id="panel-info" data-panel="info" hidden>
+        <h3>Info & Tips</h3>
+        <ul>
+          <li>Capacity = width × height × 3 bits minus header/signature.</li>
+          <li>Use PNG only to avoid compression loss.</li>
+          <li>Files are stored temporarily in web/uploads/ (no DB).</li>
+          <li>If an image was encoded with a password you will be prompted to enter it.</li>
+        </ul>
+      </aside>
     </div>
+    {% endblock %}
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>
